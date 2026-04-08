@@ -1,5 +1,6 @@
 import requests
 import time
+import json
 
 url = "https://hacker-news.firebaseio.com/v0/topstories.json"  # storing the url of topstories in a variable
 headers = {"User-Agent": "TrendPulse/1.0"}
@@ -16,8 +17,7 @@ grouped = {
     "worldnews": [],
     "sports": [],
     "science": [],
-    "entertainment": [],
-    "others": []
+    "entertainment": []
 }
 
 def fetch_data_from_url(url):
@@ -30,18 +30,28 @@ def fetch_data_from_url(url):
         print("An error occurred:", e)
 
 data = fetch_data_from_url(url)
-for id in data[:100]:
-    story_url = f"https://hacker-news.firebaseio.com/v0/item/{id}.json"
-    story = fetch_data_from_url(story_url)
+ 
+for category, keywords in categories.items(): #category.items to get both key and value
+    # To search for story on the specific category
+    for id in data[:500]: #data[:500] to get 500 data id's 
+        story_url = f"https://hacker-news.firebaseio.com/v0/item/{id}.json"
+        story = fetch_data_from_url(story_url)
+        
+        #check is story is none or title is not present in returned story
+        # if none is returned or title key is not present skip that story
+        if not story or "title" not in story: 
+            continue
 
-    for category in categories.keys():  #for getting the keys in the category
-        for keyword in categories[category]: # for getting all the keywords in each category
-            if keyword.lower() in story["title"].lower().split(): #split for comparing with words not matching characters
-               # print(f"category: {category}, key: {keyword}, title: {story["title"]}")
-                grouped[category].append(story) #storing the stories under specific categories
-                # print(grouped[category])
+        #check for every story if it is matching with the current category 
+        # keywords have value specific to current category   
+        for keyword in keywords:
+            if keyword.lower() in story["title"].lower().split():
+                grouped[category].append(story) #storing the story into the grouped dictionary
                 break
-    time.sleep(2) # to reduce the amount of api request
+    
+    time.sleep(2)  # once per category, 5 times total
 
-
-
+#saving the grouped value into a file for data cleaning process
+with open("grouped_stories.json", "w") as f:
+    json.dump(grouped, f, indent=2)
+print("write completed")
