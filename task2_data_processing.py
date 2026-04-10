@@ -1,32 +1,41 @@
+import pandas as pd
 import json
-from datetime import datetime
 
 data = {}
-with open("grouped_stories.json", "r") as f:
+with open("data/trends__20260410.json", "r") as f:
     data = json.load(f)
 
-updated_fields = {
-    "technology": [],
-    "worldnews": [],
-    "sports": [],
-    "science": [],
-    "entertainment": []
-}
+# Flatten and skip None entries
+data1 = []
+for key, val in data.items():
+    for value in val:
+        if value is not None:       
+            data1.append(value)     
 
-for category, story in data.items(): # fetching both category and the values of each category which is a list of dict
-    for s in story[:25]: # to get only 25 stories in each category
+df = pd.DataFrame(data1)
+print("row count: ", len(df))
 
-        #creating a dictionary with the new updated keys and getting the required values
-        # then appending the new dictionary to the same category of updated field 
-        updated_fields[category].append({"post_id": s["id"],
-                                         "title": s["title"],
-                                         "category": category,
-                                         "score": s["score"],
-                                         "num_comments": s["descendants"],
-                                         "author": s["by"],
-                                         "collected_at": datetime.now().strftime("%y-%m-%d  %H:%M:%S")                                     
-                                         })
+# Dropping any duplicated post_id's
+df.drop_duplicates(subset="post_id", inplace=True)
 
-# print(json.dumps(updated_fields, indent=2))
-# for category in updated_fields.keys(): # to print the len of the data in each category
-#     print(len(updated_fields[category]))
+# Drop all rows that has post_id or title or score as NULL
+df.dropna(subset=["post_id", "title", "score"], inplace=True)
+
+# Convert score and num_comments to integer
+df["score"] = df["score"].astype(int)
+df["num_comments"] = df["num_comments"].astype(int)
+
+# Get rows with scores >= 5
+df = df[df["score"] >= 5]
+
+# Remove title that has extra white spaces
+df["title"] = df["title"].str.strip()   
+
+print("Rows remaining after cleaning: ", len(df))
+
+fname = "data/trends_clean.csv"
+
+df.to_csv(fname, index=False)          
+
+print("Rows saved:", len(df))
+print("Value counts per category:\n", df["category"].value_counts())

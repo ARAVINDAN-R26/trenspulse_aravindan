@@ -1,6 +1,8 @@
 import requests
 import time
 import json
+from datetime import datetime
+import os
 
 url = "https://hacker-news.firebaseio.com/v0/topstories.json"  # storing the url of topstories in a variable
 headers = {"User-Agent": "TrendPulse/1.0"}
@@ -19,6 +21,16 @@ grouped = {
     "science": [],
     "entertainment": []
 }
+
+updated_fields = {
+    "technology": [],
+    "worldnews": [],
+    "sports": [],
+    "science": [],
+    "entertainment": []
+}
+
+#1 — Make the API Calls
 
 def fetch_data_from_url(url):
     try:
@@ -51,7 +63,31 @@ for category, keywords in categories.items(): #category.items to get both key an
     
     time.sleep(2)  # once per category, 5 times total
 
+
+# 2 — Extract the Fields 
 #saving the grouped value into a file for data cleaning process
-with open("grouped_stories.json", "w") as f:
-    json.dump(grouped, f, indent=2)
-print("write completed")
+
+for category, story in grouped.items(): # fetching both category and the values of each category which is a list of dict
+    for s in story[:25]: # to get only 25 stories in each category
+
+        #creating a dictionary with the new updated keys and getting the required values
+        # then appending the new dictionary to the same category of updated field 
+        updated_fields[category].append({"post_id": s["id"],
+                                         "title": s["title"],
+                                         "category": category,
+                                         "score": s["score"],
+                                         "num_comments": s["descendants"],
+                                         "author": s["by"],
+                                         "collected_at": datetime.now().strftime("%y-%m-%d  %H:%M:%S")                                     
+                                         })
+
+
+# 3 — Save to a JSON File
+os.makedirs("data", exist_ok=True) #creates a new directory called as data
+
+fname = f"data/trends__{datetime.now().strftime("%Y%m%d")}.json" #creating a filename with YYYYMMDD inside data directory
+
+with open(fname, "w") as f:
+    json.dump(updated_fields, f, indent = 2)
+
+print("File created")
